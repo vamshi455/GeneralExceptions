@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Exception route designer</title>
-<meta name="claude:search" content="An admin console mockup for configuring multi-level approval routes for pharmaceutical business exceptions. Admins edit each exception type's route on a visual canvas of levels and approver cards, validate a draft, test which approvers a case would reach, and publish or roll back versions. Looks like a workflow builder or BPM designer with a navy header and magenta highlights.">
+<meta name="claude:search" content="An admin console mockup for configuring multi-level approval routes for pharmaceutical business exceptions. Admins edit each exception type's route on a visual canvas of levels and approver cards, validate a draft, test which approvers a case would reach, and publish or roll back versions. A reference data section manages exception types and their request form fields, products, channels, categories, teams and approvers. Looks like a workflow builder or BPM designer with a navy header and magenta highlights.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
@@ -116,6 +116,30 @@ main{padding:18px max(2vw,16px);display:flex;flex-direction:column;gap:14px}
 .modal ul{margin:0;padding-left:20px;font-size:14px}
 .note{font-size:12.5px;color:var(--mute)}
 .toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;z-index:20}
+[hidden]{display:none!important}
+.views{display:flex;gap:4px}
+.views button{background:transparent;color:#fff;border-color:rgba(255,255,255,.3);min-height:36px;padding:6px 14px}
+.views button.on{background:#fff;color:var(--navy);font-weight:600;border-color:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap}.bar input{max-width:320px;flex:1}.bar select{width:auto}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--soft);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line)}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}tbody tr:last-child td{border-bottom:0}
+tr.sel{background:var(--magsoft)!important;box-shadow:inset 3px 0 0 var(--mag)}
+tr.inactive td{color:var(--mute)}
+tr:focus-visible{outline:3px solid var(--mag);outline-offset:-3px}
+.pill{font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid;white-space:nowrap}.pill.on{color:var(--ok)}.pill.off{color:var(--mute)}
+.used{font-size:13.5px;background:var(--soft);border-radius:10px;padding:10px 12px}
+.err{color:var(--err);font-size:13.5px;margin:0}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;gap:6px;align-items:center;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.fl input[type=text]{grid-column:1/-1}
+td{overflow-wrap:anywhere}
+.fl input[type=text],.fl select{min-height:36px;padding:6px 8px;font-size:14px}
+.panel .fl label{flex-direction:row;align-items:center;gap:4px;color:var(--ink);font-size:12.5px}
+.fl button{min-height:36px;padding:0}
+textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:16px;background:var(--panel);color:var(--ink)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tbody tr{border-bottom:1px solid var(--line)}}
 @media(max-width:1100px){.app{grid-template-columns:200px minmax(0,1fr)}.panel{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:720px){.app{grid-template-columns:minmax(0,1fr)}.types{border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}.types ul{flex-direction:row}.types li{flex:none}.types h2,.types .newt{display:none}.sim{grid-template-columns:repeat(2,minmax(0,1fr))}.head .acts{margin-left:0}}
 @media(prefers-reduced-motion:no-preference){.ap,.lvl{transition:border-color .15s,opacity .2s}}
@@ -124,10 +148,10 @@ main{padding:18px max(2vw,16px);display:flex;flex-direction:column;gap:14px}
 <body>
 <header class="top">
   <h1>Exception Studio</h1>
-  <span class="tag">Admin · route configuration</span>
+  <nav class="views" aria-label="Sections"><button data-view="routes" class="on">Approval routes</button><button data-view="data">Reference data</button></nav>
   <span class="who">Signed in as A. Admin (Super admin) · Meridian Pharma — sample data</span>
 </header>
-<div class="app">
+<div class="app" id="routesApp">
   <aside class="types"><h2>Exception types</h2><ul id="types"></ul><button class="newt" id="newType">+ New exception type</button></aside>
   <main>
     <div class="head" id="head"></div>
@@ -140,17 +164,26 @@ main{padding:18px max(2vw,16px);display:flex;flex-direction:column;gap:14px}
   </main>
   <aside class="panel" id="panel"></aside>
 </div>
+<div class="app" id="dataApp" hidden>
+  <aside class="types" id="mdnav"></aside>
+  <main id="mdmain"></main>
+  <aside class="panel" id="mdpanel"></aside>
+</div>
 <div id="modal"></div>
 <div id="toast" class="toast" hidden></div>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 
 <script>
 {
-const PRODUCTS=["Cardivex","Immulara","Oncatrin","Dermavel","Respira HFA"];
-const CHANNELS=["Hospital / HCO","Specialty pharmacy","Wholesaler","GPO","Government (VA/DoD)","HCP direct"];
-const CATS=["Oncology","Immunology","Cardiovascular","Respiratory","Dermatology"];
-const PROD_CAT={"Cardivex":"Cardiovascular","Immulara":"Immunology","Oncatrin":"Oncology","Dermavel":"Dermatology","Respira HFA":"Respiratory"};
-const TEAMS=["Commercial","Pricing","Finance","Legal","Compliance","Government Affairs","Market Access","Medical Affairs"];
-const PEOPLE=[
+let mu=0;const mid=()=>"m"+(++mu);
+const MD={
+ cats:["Oncology","Immunology","Cardiovascular","Respiratory","Dermatology"].map(name=>({id:mid(),name,active:true})),
+ products:[["Cardivex","Cardiovascular","50242-0410"],["Immulara","Immunology","50242-0522"],["Oncatrin","Oncology","50242-0617"],["Dermavel","Dermatology","50242-0733"],["Respira HFA","Respiratory","50242-0846"],["Cardivex XR","Cardiovascular","50242-0412",0]].map(([name,cat,ndc,a])=>({id:mid(),name,cat,ndc,active:a!==0})),
+ channels:[["Hospital / HCO","HCO"],["Specialty pharmacy","SPP"],["Wholesaler","WHS"],["GPO","GPO"],["Government (VA/DoD)","GOV"],["HCP direct","HCP"]].map(([name,code])=>({id:mid(),name,code,active:true})),
+ teams:[["Commercial","Sofia Marquez"],["Pricing","Priya Nair"],["Finance","Lena Fischer"],["Legal","Daniel Okafor"],["Compliance","Grace Liu"],["Government Affairs","Helen Brooks"],["Market Access","Victor Reyes"],["Medical Affairs","Dr. Sam Patel"]].map(([name,lead])=>({id:mid(),name,lead,active:true})),
+ people:null
+};
+MD.people=[
  ["Sofia Marquez","Commercial",1],["Ken Albright","Commercial",1],
  ["Priya Nair","Pricing",1],["Tom Becker","Pricing",1],
  ["Lena Fischer","Finance",1],["Raj Malhotra","Finance",1],
@@ -159,8 +192,12 @@ const PEOPLE=[
  ["Helen Brooks","Government Affairs",1],
  ["Victor Reyes","Market Access",1],["Mei Tanaka","Market Access",1],
  ["Dr. Sam Patel","Medical Affairs",1]
-].map(([name,team,active])=>({name,team,active:!!active}));
-const person=n=>PEOPLE.find(p=>p.name===n);
+].map(([name,team,active])=>({id:mid(),name,team,active:!!active,email:name.toLowerCase().replace(/^dr\. /,"").replace(/[^a-z ]/g,"").trim().replace(/ +/g,".")+"@meridianpharma.example",delegate:""}));
+MD.people.find(p=>p.name==="Priya Nair").delegate="Tom Becker";
+const person=n=>MD.people.find(p=>p.name===n);
+const catOf=n=>MD.products.find(p=>p.name===n)?.cat||"";
+const act=k=>MD[k].filter(x=>x.active).map(x=>x.name);
+const opts=(k,sel)=>MD[k].filter(x=>x.active||sel.includes(x.name)).map(x=>x.name);
 
 let uid=100;const id=p=>p+(++uid);
 const A=(team,name,sla,when={})=>({id:id("a"),team,name,sla,when:{products:[],channels:[],cats:[],min:0,...when}});
@@ -210,7 +247,15 @@ const types=[
  t.draft.levels[2].aps.push(A("Market Access","Mei Tanaka",null,{cats:["Oncology"]}));
 }
 
-const S={t:types[0].id,sel:null,tab:"design",sim:{product:"Oncatrin",channel:"Government (VA/DoD)",amount:320000},undo:[]};
+const META=[["PDV","Pricing",5,[["Buyer account","Pick list",1],["Product","Product",1],["Channel","Channel",1],["Requested net price","Currency",1],["Price floor","Currency",1],["Annual volume","Number",0],["Justification","Long text",1],["Supporting documents","Attachment",0]]],
+ ["EPT","Finance",4,[["Buyer account","Pick list",1],["Requested terms (days)","Number",1],["Order value","Currency",1],["Justification","Long text",1]]],
+ ["FGS","Medical Affairs",4,[["Recipient (HCO/HCP)","Pick list",1],["Product","Product",1],["Quantity","Number",1],["Purpose","Long text",1]]],
+ ["RBO","Market Access",6,[["Contract ID","Text",1],["Product","Product",1],["Rebate %","Number",1],["Period end","Date",1],["Justification","Long text",1]]],
+ ["GEN","Compliance",5,[["Summary","Text",1],["Details","Long text",1],["Attachment","Attachment",0]]]];
+types.forEach((t,i)=>{const[code,owner,sla,f]=META[i];Object.assign(t,{code,owner,sla,active:true,fields:f.map(([label,type,req])=>({label,type,req:!!req}))})});
+const LOG=[{d:"2026-12-11",by:"J. Whitman",m:"Deactivated approver “Mark Ellison” (left company)"},{d:"2026-12-02",by:"A. Admin",m:"Added channel “Government (VA/DoD)”"},{d:"2026-11-20",by:"A. Admin",m:"Deactivated product “Cardivex XR” (discontinued)"},{d:"2026-11-14",by:"J. Whitman",m:"Added product “Respira HFA”"}];
+
+const S={t:types[0].id,sel:null,tab:"design",sim:{product:"Oncatrin",channel:"Government (VA/DoD)",amount:320000},undo:[],view:"routes",md:{ent:"types",sel:null,q:"",st:"all",err:"",form:null,orig:"",pending:null}};
 const T=()=>types.find(t=>t.id===S.t);
 const V=()=>T().draft||T().published;
 const $=s=>document.querySelector(s);
@@ -239,7 +284,7 @@ function condText(w){
 }
 function matches(a,s){const w=a.when;
   return (!w.products.length||w.products.includes(s.product))&&(!w.channels.length||w.channels.includes(s.channel))
-   &&(!w.cats.length||w.cats.includes(PROD_CAT[s.product]))&&(!w.min||s.amount>=w.min)}
+   &&(!w.cats.length||w.cats.includes(catOf(s.product)))&&(!w.min||s.amount>=w.min)}
 
 function validate(v){
   const out=[];const seen={};
@@ -254,6 +299,9 @@ function validate(v){
       const p=person(a.name);
       if(!a.name)out.push({s:"e",m:`An approver in level ${i+1} has no person assigned.`,l:l.id,a:a.id});
       else if(p&&!p.active)out.push({s:"e",m:`${a.name} (level ${i+1}) is no longer active — reassign before publishing.`,l:l.id,a:a.id});
+      const offs=[["products","products"],["channels","channels"],["cats","cats"]].flatMap(([k,wk])=>a.when[wk].filter(n=>{const r=MD[k].find(z=>z.name===n);return r&&!r.active}));
+      if(offs.length)out.push({s:"w",m:`${a.name||"Approver"} in level ${i+1} is scoped to inactive ${offs.join(", ")}.`,l:l.id,a:a.id});
+      const tm=MD.teams.find(z=>z.name===a.team);if(tm&&!tm.active)out.push({s:"e",m:`${a.name||"Approver"} in level ${i+1} belongs to inactive team ${a.team}.`,l:l.id,a:a.id});
       if(!a.sla)out.push({s:"w",m:`${a.name||"Approver"} in level ${i+1} has no SLA, so overdue approvals won't escalate.`,l:l.id,a:a.id});
       if(a.name&&seen[a.name]&&seen[a.name]!==l.id)out.push({s:"w",m:`${a.name} approves in more than one level.`,l:l.id,a:a.id});
       seen[a.name]=seen[a.name]||l.id;
@@ -292,7 +340,7 @@ function trace(v,s){
 }
 
 function renderTypes(){
-  $("#types").innerHTML=types.map(t=>`<li><button data-type="${t.id}" class="${t.id===S.t?"on":""}">${esc(t.name)}<small>${t.published.levels.length} levels · v${t.published.v}${t.draft?" · draft open":""}</small></button></li>`).join("");
+  $("#types").innerHTML=types.filter(t=>t.active!==false).map(t=>`<li><button data-type="${t.id}" class="${t.id===S.t?"on":""}">${esc(t.name)}<small>${t.published.levels.length} levels · v${t.published.v}${t.draft?" · draft open":""}</small></button></li>`).join("");
 }
 
 function renderHead(){
@@ -342,9 +390,9 @@ function renderBody(){
   }else if(S.tab==="test"){
     const s=S.sim,r=trace(V(),s);
     h=`<div class="sim">
-      <label>Product<select id="sp">${PRODUCTS.map(p=>`<option ${p===s.product?"selected":""}>${p}</option>`).join("")}</select></label>
-      <label>Channel<select id="sc">${CHANNELS.map(p=>`<option ${p===s.channel?"selected":""}>${p}</option>`).join("")}</select></label>
-      <label>Category<input type="text" value="${PROD_CAT[s.product]}" disabled></label>
+      <label>Product<select id="sp">${act("products").map(p=>`<option ${p===s.product?"selected":""}>${p}</option>`).join("")}</select></label>
+      <label>Channel<select id="sc">${act("channels").map(p=>`<option ${p===s.channel?"selected":""}>${p}</option>`).join("")}</select></label>
+      <label>Category<input type="text" value="${esc(catOf(s.product))}" disabled></label>
       <label>Exception value ($)<input type="number" id="sa" min="0" step="10000" value="${s.amount}"></label></div>
       <div class="route"><b>Testing ${t.draft?`draft v${t.draft.v}`:`live v${t.published.v}`}:</b> ${r.steps.length} step${r.steps.length===1?"":"s"}, ${r.steps.reduce((n,x)=>n+x.hit.length,0)} approvers, about ${r.days} business days if everyone meets SLA.
       <ol>${r.steps.map(x=>`<li>${esc(x.l.name)} — ${x.hit.map(a=>esc(a.name)).join(x.l.mode==="seq"?" → ":x.l.mode==="all"?" + ":" or ")}</li>`).join("")}</ol></div>`+renderFlow(true);
@@ -364,7 +412,8 @@ function renderPanel(){
   const {l,a,i}=findSel();const P=$("#panel");
   if(!l){P.innerHTML=`<h3>Edit the route</h3><p class="hint">Click a level header or an approver card to edit it. Drag cards between levels to move them.</p>
     <p class="hint">Stacked cards with a side bar run in parallel. Cards joined by “then” run one after another.</p>
-    <p class="hint">Edits go into a draft. Use <b>Test a route</b> to see who a real case would reach before you publish.</p>`;return}
+    <p class="hint">Edits go into a draft. Use <b>Test a route</b> to see who a real case would reach before you publish.</p>
+    <button data-view="data">Manage products, channels &amp; approvers</button>`;return}
   if(!a){P.innerHTML=`<h3>Level ${i+1}</h3>
     <label>Name<input type="text" id="lname" value="${esc(l.name)}"></label>
     <label>How approvers in this level work<select id="lmode">${Object.entries(MODES).map(([k,t])=>`<option value="${k}" ${k===l.mode?"selected":""}>${t}</option>`).join("")}</select></label>
@@ -372,18 +421,198 @@ function renderPanel(){
     <button class="danger" id="ldel">Delete level</button><button class="ghost" id="close">Done</button>`;return}
   const w=a.when;const ck=(arr,key)=>`<div class="cks">${arr.map(x=>`<label><input type="checkbox" data-ck="${key}" value="${esc(x)}" ${w[key].includes(x)?"checked":""}>${esc(x)}</label>`).join("")}</div>`;
   P.innerHTML=`<h3>Approver · level ${i+1}</h3>
-    <label>Team<select id="ateam">${TEAMS.map(x=>`<option ${x===a.team?"selected":""}>${x}</option>`).join("")}</select></label>
-    <label>Person<select id="aname"><option value="">— choose —</option>${PEOPLE.filter(p=>p.team===a.team).map(p=>`<option value="${esc(p.name)}" ${p.name===a.name?"selected":""} ${p.active?"":"disabled"}>${esc(p.name)}${p.active?"":" (inactive)"}</option>`).join("")}${a.name&&person(a.name)&&!person(a.name).active?`<option selected value="${esc(a.name)}">${esc(a.name)} (inactive)</option>`:""}</select></label>
+    <label>Team<select id="ateam">${opts("teams",[a.team]).map(x=>`<option ${x===a.team?"selected":""}>${x}</option>`).join("")}</select></label>
+    <label>Person<select id="aname"><option value="">— choose —</option>${MD.people.filter(p=>p.team===a.team).map(p=>`<option value="${esc(p.name)}" ${p.name===a.name?"selected":""} ${p.active?"":"disabled"}>${esc(p.name)}${p.active?"":" (inactive)"}</option>`).join("")}${a.name&&person(a.name)&&!person(a.name).active?`<option selected value="${esc(a.name)}">${esc(a.name)} (inactive)</option>`:""}</select></label>
     <label>SLA (business days)<input type="number" id="asla" min="1" max="30" value="${a.sla??""}"></label>
-    <fieldset><legend>Only applies to products (none = all)</legend>${ck(PRODUCTS,"products")}</fieldset>
-    <fieldset><legend>Only applies to channels (none = all)</legend>${ck(CHANNELS,"channels")}</fieldset>
-    <fieldset><legend>Only applies to categories (none = all)</legend>${ck(CATS,"cats")}</fieldset>
+    <fieldset><legend>Only applies to products (none = all)</legend>${ck(opts("products",w.products),"products")}</fieldset>
+    <fieldset><legend>Only applies to channels (none = all)</legend>${ck(opts("channels",w.channels),"channels")}</fieldset>
+    <fieldset><legend>Only applies to categories (none = all)</legend>${ck(opts("cats",w.cats),"cats")}</fieldset>
     <label>Only when exception value is at least ($)<input type="number" id="amin" min="0" step="50000" value="${w.min||""}" placeholder="Any value"></label>
     <label>Move to level<select id="amove">${V().levels.map((x,j)=>`<option value="${x.id}" ${x.id===l.id?"selected":""}>Level ${j+1} · ${esc(x.name)}</option>`).join("")}</select></label>
     <div class="row"><button class="danger" id="adel">Remove approver</button><button class="ghost" id="close">Done</button></div>`;
 }
 
-function render(){renderTypes();renderHead();renderBody();renderPanel()}
+function render(){
+  if(T().active===false)S.t=(types.find(t=>t.active!==false)||types[0]).id;
+  document.querySelectorAll(".views button").forEach(b=>b.classList.toggle("on",b.dataset.view===S.view));
+  $("#routesApp").hidden=S.view!=="routes";$("#dataApp").hidden=S.view!=="data";
+  if(S.view==="routes"){renderTypes();renderHead();renderBody();renderPanel()}else renderMD();
+}
+
+// ---------- Reference data ----------
+const ENT={
+ types:{label:"Exception types",one:"exception type",hint:"What can be raised, who owns it, and what the requester fills in. Each type has its own approval route."},
+ products:{label:"Products",one:"product",hint:"Products approvers can be scoped to. The category drives category-based rules."},
+ channels:{label:"Channels",one:"channel",hint:"Customer channels used in approver conditions."},
+ cats:{label:"Therapeutic categories",one:"category",hint:"Groups products for category-based approver rules."},
+ teams:{label:"Teams",one:"team",hint:"Functions that approve exceptions."},
+ people:{label:"Approvers",one:"approver",hint:"People who can be placed on a route. Deactivate leavers here, then reassign their routes in one step."}
+};
+const FORM={
+ types:[["name","Name","text",1],["code","Code","text",1],["desc","Description","text"],["owner","Owning team","teams"],["sla","Target turnaround (business days)","num"]],
+ products:[["name","Product name","text",1],["cat","Therapeutic category","cats",1],["ndc","NDC / SKU","text"]],
+ channels:[["name","Channel name","text",1],["code","Code","text"]],
+ cats:[["name","Category name","text",1]],
+ teams:[["name","Team name","text",1],["lead","Team lead","people"]],
+ people:[["name","Full name","text",1],["email","Email","text",1],["team","Team","teams",1],["delegate","Out-of-office delegate","people"]]
+};
+const COLS={
+ types:[["Name",r=>esc(r.name)],["Code",r=>esc(r.code)],["Owner",r=>esc(r.owner||"—")],["Route",r=>r.published.v?`v${r.published.v} · ${r.published.levels.length} levels`:"Not published"],["Form fields",r=>r.fields.length]],
+ products:[["Name",r=>esc(r.name)],["Category",r=>esc(r.cat)],["NDC / SKU",r=>esc(r.ndc||"—")]],
+ channels:[["Name",r=>esc(r.name)],["Code",r=>esc(r.code||"—")]],
+ cats:[["Name",r=>esc(r.name)],["Products",r=>MD.products.filter(p=>p.cat===r.name&&p.active).length]],
+ teams:[["Name",r=>esc(r.name)],["Lead",r=>esc(r.lead||"—")],["People",r=>MD.people.filter(p=>p.team===r.name&&p.active).length]],
+ people:[["Name",r=>esc(r.name)],["Team",r=>esc(r.team)],["Email",r=>esc(r.email)],["Delegate",r=>esc(r.delegate||"—")]]
+};
+const BULK={products:"Name, Category — e.g. Oncatrin IV, Oncology",channels:"Name, Code — e.g. Long-term care, LTC",cats:"Name — e.g. Neurology",teams:"Name — e.g. Regulatory",people:"Name, Email, Team — e.g. Jordan Lee, jordan.lee@meridianpharma.example, Legal"};
+const rowsOf=k=>k==="types"?types:MD[k];
+const allV=t=>[t.published,t.draft,...t.history].filter(Boolean);
+const refs=(k,n,a)=>k==="people"?a.name===n:k==="teams"?a.team===n:["products","channels","cats"].includes(k)?a.when[k].includes(n):false;
+const vUses=(v,k,n)=>v&&v.levels.some(l=>l.aps.some(a=>refs(k,n,a)));
+const usage=(k,n)=>k==="types"?[]:types.filter(t=>vUses(t.published,k,n)||vUses(t.draft,k,n)).map(t=>t.name);
+function today(){const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`}
+function logIt(m){LOG.unshift({d:today(),by:"A. Admin",m})}
+function cascade(k,o,n){
+  types.forEach(t=>{allV(t).forEach(v=>v.levels.forEach(l=>l.aps.forEach(a=>{
+    if(k==="people"&&a.name===o)a.name=n;if(k==="teams"&&a.team===o)a.team=n;
+    if(["products","channels","cats"].includes(k))a.when[k]=a.when[k].map(x=>x===o?n:x)})));
+    if(k==="teams"&&t.owner===o)t.owner=n});
+  if(k==="cats")MD.products.forEach(p=>{if(p.cat===o)p.cat=n});
+  if(k==="teams")MD.people.forEach(p=>{if(p.team===o)p.team=n});
+  if(k==="people"){MD.teams.forEach(x=>{if(x.lead===o)x.lead=n});MD.people.forEach(x=>{if(x.delegate===o)x.delegate=n})}
+  if(k==="products"&&S.sim.product===o)S.sim.product=n;if(k==="channels"&&S.sim.channel===o)S.sim.channel=n;
+}
+const dirty=()=>!!S.md.sel&&JSON.stringify(S.md.form)!==S.md.orig;
+function guard(fn){if(dirty()){S.md.pending=fn;modal(`<h3>Discard unsaved changes?</h3><p>The ${esc(ENT[S.md.ent]?.one||"record")} form has edits that haven't been saved.</p><div class="row"><button id="mx">Keep editing</button><button class="pri" id="mgo">Discard changes</button></div>`)}else fn()}
+function openRow(id){const M=S.md;M.sel=id;M.err="";
+  if(id==="new")M.form=Object.assign(Object.fromEntries(FORM[M.ent].map(f=>[f[0],""])),M.ent==="types"?{sla:5,fields:[{label:"Justification",type:"Long text",req:true}]}:{});
+  else{const r=rowsOf(M.ent).find(x=>x.id===id);M.form=Object.fromEntries(FORM[M.ent].map(f=>[f[0],r[f[0]]??""]));if(M.ent==="types")M.form.fields=clone(r.fields)}
+  M.orig=JSON.stringify(M.form);renderMD()}
+
+function renderMD(){
+  const M=S.md;
+  $("#mdnav").innerHTML=`<h2>Reference data</h2><ul>${Object.entries(ENT).map(([k,e])=>{const rs=rowsOf(k),off=rs.filter(r=>r.active===false).length;
+    return `<li><button data-ent="${k}" class="${M.ent===k?"on":""}">${e.label}<small>${rs.length-off} active${off?` · ${off} ${k==="types"?"retired":"inactive"}`:""}</small></button></li>`}).join("")}
+    <li><button data-ent="log" class="${M.ent==="log"?"on":""}">Change log<small>${LOG.length} entries</small></button></li></ul>`;
+  renderMDMain();renderMDPanel();
+}
+function renderMDMain(){
+  const M=S.md,k=M.ent;
+  if(k==="log"){$("#mdmain").innerHTML=`<div class="head"><div><h2>Change log</h2><p>Every reference-data change, newest first.</p></div></div><div class="hist">${LOG.map(x=>`<div class="hv"><div><b>${esc(x.m)}</b><p>${esc(x.d)} · ${esc(x.by)}</p></div></div>`).join("")}</div>`;return}
+  const e=ENT[k];
+  $("#mdmain").innerHTML=`<div class="head"><div><h2>${e.label}</h2><p>${e.hint}</p></div>
+    <div class="acts">${k!=="types"?`<button id="mdbulk">Bulk add</button>`:""}<button class="pri" id="mdadd">+ Add ${e.one}</button></div></div>
+    <div class="bar"><input type="text" id="mdq" placeholder="Search ${e.label.toLowerCase()}" value="${esc(M.q)}" aria-label="Search">
+    <select id="mdst" aria-label="Status filter">${[["all","All"],["on","Active"],["off",k==="types"?"Retired":"Inactive"]].map(([v,t])=>`<option value="${v}" ${M.st===v?"selected":""}>${t}</option>`).join("")}</select></div>
+    <div id="mdtable"></div><p class="note">Sample data. Records in use are deactivated rather than deleted, so history and in-flight exceptions keep their references.</p>`;
+  renderMDTable();
+}
+function renderMDTable(){
+  const M=S.md,k=M.ent,q=M.q.toLowerCase();
+  const rs=rowsOf(k).filter(r=>(M.st==="all"||(M.st==="on")===(r.active!==false))&&(!q||[r.name,r.code,r.team,r.cat,r.email,r.owner].join(" ").toLowerCase().includes(q)));
+  const cols=[...COLS[k],...(k==="types"?[]:[["Used in",r=>{const u=usage(k,r.name).length;return u?`${u} route${u>1?"s":""}`:"—"}]]),["Status",r=>r.active!==false?`<span class="pill on">Active</span>`:`<span class="pill off">${k==="types"?"Retired":"Inactive"}</span>`]];
+  $("#mdtable").innerHTML=rs.length?`<div class="tw"><table class="stack"><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>${rs.map(r=>`<tr data-row="${r.id}" tabindex="0" class="${M.sel===r.id?"sel":""} ${r.active===false?"inactive":""}">${cols.map(c=>`<td>${c[1](r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<p class="note">Nothing matches.</p>`;
+}
+function renderMDPanel(){
+  const M=S.md,P=$("#mdpanel"),k=M.ent;
+  if(!M.sel||k==="log"){P.innerHTML=`<h3>Manage reference data</h3>
+    <p class="hint">Pick a row to edit it, or add a new one. Nothing changes until you press <b>Save</b>, and leaving a form with unsaved edits asks first.</p>
+    <p class="hint">Records in use are <b>deactivated</b>, not deleted. They drop out of pickers, and any route still using one is flagged in its checks.</p>
+    <p class="hint">Renaming updates every route that uses the record. Every change is written to the change log.</p>`;return}
+  const isNew=M.sel==="new",r=isNew?null:rowsOf(k).find(x=>x.id===M.sel),f=M.form;
+  const field=([key,lab,typ,req])=>{
+    if(typ==="text"||typ==="num")return `<label>${lab}${req?" *":""}<input type="${typ==="num"?"number":"text"}" class="mf" data-k="${key}" value="${esc(f[key])}"></label>`;
+    const src=MD[typ].filter(x=>(x.active||x.name===f[key])&&!(key==="delegate"&&x.name===f.name));
+    return `<label>${lab}${req?" *":""}<select class="mf" data-k="${key}"><option value="">— none —</option>${src.map(x=>`<option ${x.name===f[key]?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`};
+  let h=`<h3>${isNew?"New "+ENT[k].one:esc(r.name)}</h3>${FORM[k].map(field).join("")}`;
+  if(k==="types"){
+    const FT=["Text","Long text","Number","Currency","Date","Pick list","Product","Channel","Attachment"];
+    h+=`<fieldset><legend>Request form — what the requester fills in</legend>${f.fields.map((x,i)=>`<div class="fl"><input type="text" data-fi="${i}" data-fk="label" value="${esc(x.label)}" aria-label="Field label" placeholder="Field label"><select data-fi="${i}" data-fk="type" aria-label="Field type">${FT.map(t=>`<option ${t===x.type?"selected":""}>${t}</option>`).join("")}</select><label><input type="checkbox" data-fi="${i}" data-fk="req" ${x.req?"checked":""}>Req.</label><button class="ghost" data-fd="${i}" aria-label="Remove field">✕</button></div>`).join("")}<button id="fadd" class="addap" style="margin:4px 0 0;width:100%">+ Field</button></fieldset>`;
+    if(r)h+=`<div class="used">Approval route: ${r.published.v?`live v${r.published.v}, ${r.published.levels.length} levels`:"not published yet"}${r.draft?`, draft v${r.draft.v} open`:""}.<button data-open="${r.id}" style="margin-top:8px;width:100%">Open in route designer</button></div>`;
+  }
+  if(r&&k!=="types"){
+    const u=usage(k,r.name),still=types.filter(t=>vUses(t.draft||t.published,k,r.name));
+    h+=`<div class="used">${u.length?`Used in ${u.length} route${u.length>1?"s":""}: ${u.map(n=>{const t=types.find(x=>x.name===n);return esc(n)+(t.draft&&!vUses(t.draft,k,r.name)?" (removed in draft — publish to finish)":"")}).join(", ")}.`:"Not used in any route."}</div>`;
+    if(k==="people"&&still.length){const alt=MD.people.filter(p=>p.active&&p.name!==r.name);
+      h+=`<fieldset><legend>Replace in routes</legend><p class="hint" style="margin-bottom:8px">Swaps ${esc(r.name)} for someone else in every route that still uses them. Each route gets a draft to review and publish — nothing goes live by itself.</p>
+      <select id="repl" aria-label="Replacement"><option value="">— choose replacement —</option>${alt.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} · ${esc(p.team)}</option>`).join("")}</select>
+      <button id="mdrepl" style="margin-top:8px;width:100%">Replace in ${still.length} route${still.length>1?"s":""}</button></fieldset>`}
+  }
+  if(M.err)h+=`<p class="err">${esc(M.err)}</p>`;
+  h+=`<div class="row"><button class="pri" id="mdsave" ${dirty()?"":"disabled"}>${isNew?"Add":"Save changes"}</button><button id="mdcancel">Close</button></div>`;
+  if(r){const canDel=k!=="types"&&!usage(k,r.name).length&&!(k==="cats"&&MD.products.some(p=>p.cat===r.name))&&!(k==="teams"&&MD.people.some(p=>p.team===r.name));
+    h+=`<div class="row"><button id="mdact" class="${r.active!==false?"danger":""}">${r.active!==false?(k==="types"?"Retire type":"Deactivate"):"Reactivate"}</button>${canDel?`<button class="ghost danger" id="mddel">Delete</button>`:""}</div>`}
+  P.innerHTML=h;
+}
+function mdErr(m){S.md.err=m;renderMDPanel()}
+function mdSave(){
+  const M=S.md,k=M.ent,f=M.form,rs=rowsOf(k),isNew=M.sel==="new";
+  const miss=FORM[k].filter(x=>x[3]&&!String(f[x[0]]??"").trim());
+  if(miss.length)return mdErr(`Fill in: ${miss.map(x=>x[1]).join(", ")}.`);
+  f.name=f.name.trim();
+  if(rs.some(r=>r.id!==M.sel&&r.name.toLowerCase()===f.name.toLowerCase()))return mdErr(`Another ${ENT[k].one} is already called “${f.name}”.`);
+  if(k==="people"&&!/^\S+@\S+\.\S+$/.test(f.email))return mdErr("Enter a valid email address.");
+  if(k==="types"){
+    if(rs.some(r=>r.id!==M.sel&&r.code.toLowerCase()===String(f.code).trim().toLowerCase()))return mdErr(`Code “${f.code}” is already used.`);
+    if(f.fields.some(x=>!x.label.trim()))return mdErr("Every form field needs a label.");
+    f.sla=+f.sla||null;
+  }
+  if(isNew){
+    if(k==="types"){const nt={id:id("t"),...clone(f),active:true,inflight:0,published:{v:0,levels:[]},draft:{v:1,levels:[L("Level 1","seq",[])]},history:[]};types.push(nt);M.sel=nt.id}
+    else{const nr={id:id("m"),...clone(f),active:true};rs.push(nr);M.sel=nr.id}
+    logIt(`Added ${ENT[k].one} “${f.name}”`);
+  }else{
+    const r=rs.find(x=>x.id===M.sel),old=r.name;Object.assign(r,clone(f));
+    if(old!==f.name){cascade(k,old,f.name);logIt(`Renamed ${ENT[k].one} “${old}” to “${f.name}”`)}else logIt(`Updated ${ENT[k].one} “${f.name}”`);
+  }
+  M.err="";M.orig=JSON.stringify(M.form);toast("Saved");renderMD();
+}
+function toggleActive(){const M=S.md,r=rowsOf(M.ent).find(x=>x.id===M.sel);r.active=r.active===false;
+  logIt(`${r.active?"Reactivated":M.ent==="types"?"Retired":"Deactivated"} ${ENT[M.ent].one} “${r.name}”`);toast(r.active?"Reactivated":M.ent==="types"?"Retired":"Deactivated");renderMD()}
+
+function mdClick(g){
+  const M=S.md,k=M.ent;
+  if(g.dataset.ent){const v=g.dataset.ent;guard(()=>{Object.assign(M,{ent:v,sel:null,q:"",st:"all",err:""});renderMD()});return true}
+  if(g.dataset.row){const v=g.dataset.row;if(v!==M.sel)guard(()=>openRow(v));return true}
+  if(g.dataset.open){const v=g.dataset.open;guard(()=>{M.sel=null;S.view="routes";S.t=v;S.tab="design";S.sel=null;render()});return true}
+  if(g.dataset.fd!==undefined){M.form.fields.splice(+g.dataset.fd,1);renderMDPanel();return true}
+  switch(g.id){
+    case "mgo":{closeModal();M.sel=null;const f=M.pending;M.pending=null;f&&f();return true}
+    case "mdadd":guard(()=>openRow("new"));return true;
+    case "mdcancel":guard(()=>{M.sel=null;M.err="";renderMD()});return true;
+    case "mdsave":mdSave();return true;
+    case "fadd":M.form.fields.push({label:"",type:"Text",req:false});renderMDPanel();return true;
+    case "mdact":{const r=rowsOf(k).find(x=>x.id===M.sel),u=usage(k,r.name);
+      if(r.active!==false&&(u.length||k==="types"))modal(`<h3>${k==="types"?"Retire":"Deactivate"} “${esc(r.name)}”?</h3><p>${k==="types"?`New requests can't be raised for this type. The ${r.inflight} exceptions in flight finish on their current route.`:`It drops out of pickers. ${u.length} route${u.length>1?"s":""} still use it (${u.map(esc).join(", ")}) and will be flagged until it's replaced.`}</p><div class="row"><button id="mx">Cancel</button><button class="pri" id="mdact2">${k==="types"?"Retire":"Deactivate"}</button></div>`);
+      else toggleActive();return true}
+    case "mdact2":closeModal();toggleActive();return true;
+    case "mddel":{const r=rowsOf(k).find(x=>x.id===M.sel);modal(`<h3>Delete “${esc(r.name)}”?</h3><p>It isn't used anywhere, so it can be removed. This can't be undone — deactivate it instead if you might need it again.</p><div class="row"><button id="mx">Cancel</button><button class="pri" id="mddel2">Delete</button></div>`);return true}
+    case "mddel2":{const rs=rowsOf(k),i=rs.findIndex(x=>x.id===M.sel);logIt(`Deleted ${ENT[k].one} “${rs[i].name}”`);rs.splice(i,1);M.sel=null;closeModal();renderMD();toast("Deleted");return true}
+    case "mdrepl":{const to=$("#repl").value;if(!to){toast("Choose a replacement first");return true}
+      const r=rowsOf(k).find(x=>x.id===M.sel),p=person(to);let n=0;
+      types.forEach(t=>{if(!vUses(t.draft||t.published,"people",r.name))return;
+        if(!t.draft){t.draft=clone(t.published);t.draft.v=t.published.v+1}
+        t.draft.levels.forEach(l=>l.aps.forEach(a=>{if(a.name===r.name){a.name=to;a.team=p.team}}));n++});
+      logIt(`Replaced “${r.name}” with “${to}” in ${n} route draft${n>1?"s":""}`);renderMD();toast(`${n} route draft${n>1?"s":""} updated — review and publish them in Approval routes`);return true}
+    case "mdbulk":modal(`<h3>Bulk add ${ENT[k].label.toLowerCase()}</h3><p class="note">One per line: ${esc(BULK[k])}. Duplicates and unknown references are skipped and listed.</p><textarea id="bulk" aria-label="Lines to add"></textarea><div class="row"><button id="mx">Cancel</button><button class="pri" id="mdimport">Add</button></div>`);return true;
+    case "mdimport":{const rs=rowsOf(k);let add=0;const skip=[];
+      $("#bulk").value.split("\n").map(s=>s.trim()).filter(Boolean).forEach(line=>{const p=line.split(",").map(s=>s.trim()),name=p[0];
+        if(!name||rs.some(r=>r.name.toLowerCase()===name.toLowerCase())){skip.push(`${line} — already exists`);return}
+        const r={id:id("m"),name,active:true};
+        if(k==="products"){if(!MD.cats.some(c=>c.active&&c.name.toLowerCase()===(p[1]||"").toLowerCase())){skip.push(`${line} — unknown category`);return}r.cat=MD.cats.find(c=>c.name.toLowerCase()===p[1].toLowerCase()).name;r.ndc=""}
+        if(k==="channels")r.code=p[1]||"";
+        if(k==="teams")r.lead="";
+        if(k==="people"){if(!/^\S+@\S+\.\S+$/.test(p[1]||"")){skip.push(`${line} — missing or invalid email`);return}
+          const tm=MD.teams.find(t=>t.active&&t.name.toLowerCase()===(p[2]||"").toLowerCase());if(!tm){skip.push(`${line} — unknown team`);return}
+          r.email=p[1];r.team=tm.name;r.delegate=""}
+        rs.push(r);add++});
+      if(add)logIt(`Bulk added ${add} ${ENT[k].label.toLowerCase()}`);
+      renderMD();
+      if(skip.length)modal(`<h3>${add} added, ${skip.length} skipped</h3><ul>${skip.map(s=>`<li>${esc(s)}</li>`).join("")}</ul><div class="row"><button class="pri" id="mx">OK</button></div>`);else{closeModal();toast(`${add} added`)}
+      return true}
+  }
+  return false;
+}
 
 function inDraft(fn){edit(d=>{const l=d.levels.find(x=>x.id===S.sel.l);const a=S.sel.a?l.aps.find(x=>x.id===S.sel.a):null;fn(d,l,a)})}
 
@@ -391,8 +620,10 @@ function modal(html){$("#modal").innerHTML=`<div class="scrim"><div class="modal
 function closeModal(){$("#modal").innerHTML=""}
 
 document.addEventListener("click",e=>{
-  const g=e.target.closest("button,[data-a],[data-lh]");if(!g)return;
+  const g=e.target.closest("button,[data-a],[data-lh],[data-row]");if(!g)return;
   const t=T();
+  if(g.dataset.view){const v=g.dataset.view;if(v!==S.view)guard(()=>{S.md.sel=null;S.view=v;S.sel=null;render()});return}
+  if(mdClick(g))return;
   if(g.dataset.type){S.t=g.dataset.type;S.sel=null;render();return}
   if(g.dataset.tab){S.tab=g.dataset.tab;S.sel=null;render();return}
   if(g.id==="undo")return undo();
@@ -420,11 +651,19 @@ document.addEventListener("click",e=>{
   if(g.dataset.roll){const old=t.history.find(v=>v.v==g.dataset.roll);
     S.undo.push({t:t.id,prev:t.draft?clone(t.draft):null});
     t.draft=clone(old);t.draft.v=t.history[t.history.length-1].v+1;S.tab="design";render();toast(`Draft v${t.draft.v} created from v${old.v}`);return}
-  if(g.id==="newType"){const nt={id:id("t"),name:"New exception type",desc:"Describe when this exception is used",inflight:0,published:{v:0,levels:[]},draft:{v:1,levels:[L("Level 1","seq",[])]},history:[]};
+  if(g.id==="newType"){const nt={id:id("t"),name:"New exception type",desc:"Describe when this exception is used",code:"NEW"+types.length,owner:"",sla:5,active:true,fields:[{label:"Justification",type:"Long text",req:true}],inflight:0,published:{v:0,levels:[]},draft:{v:1,levels:[L("Level 1","seq",[])]},history:[]};
     types.push(nt);S.t=nt.id;S.sel={l:nt.draft.levels[0].id};S.tab="design";render();toast("New type created as a draft");return}
 });
 
-document.addEventListener("input",e=>{if(e.target.id==="pnote")$("#mpub").disabled=!e.target.value.trim()});
+document.addEventListener("input",e=>{const x=e.target;
+  if(x.id==="pnote")$("#mpub").disabled=!x.value.trim();
+  if(x.id==="mdq"){S.md.q=x.value;renderMDTable();return}
+  if(x.id==="mdst"){S.md.st=x.value;renderMDTable();return}
+  if(x.classList.contains("mf"))S.md.form[x.dataset.k]=x.value;
+  else if(x.dataset.fi!==undefined)S.md.form.fields[+x.dataset.fi][x.dataset.fk]=x.type==="checkbox"?x.checked:x.value;
+  else return;
+  const b=$("#mdsave");if(b)b.disabled=!dirty();
+});
 
 document.addEventListener("change",e=>{
   const x=e.target;
@@ -443,7 +682,7 @@ document.addEventListener("change",e=>{
 });
 
 document.addEventListener("keydown",e=>{
-  if((e.key==="Enter"||e.key===" ")&&(e.target.dataset?.a||e.target.dataset?.lh)&&!e.target.matches("button,input,select")){e.preventDefault();e.target.click()}
+  if((e.key==="Enter"||e.key===" ")&&(e.target.dataset?.a||e.target.dataset?.lh||e.target.dataset?.row)&&!e.target.matches("button,input,select")){e.preventDefault();e.target.click()}
   if(e.key==="Escape"){if($("#modal").innerHTML)closeModal();else if(S.sel){S.sel=null;render()}}
   if((e.ctrlKey||e.metaKey)&&e.key==="z"&&!e.target.matches("input,select")){e.preventDefault();undo()}
 });
